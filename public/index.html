@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="一步一步完成你的日常。个人 Routine 助手，包含倒计时、子步骤打卡与自定义例程。">
+  <title>我的个人 Routine 助手</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <main class="container">
+    <header class="page-header">
+      <div class="wordmark"><span class="brand-symbol" aria-hidden="true">r.</span><span>ROUTINE <small>个人例程助手</small></span></div>
+      <button id="soundBtn" class="icon-button" type="button" aria-label="关闭语音提醒" aria-pressed="true">语音 · 开</button>
+    </header>
+    <section class="intro"><p class="eyebrow">ONE STEP AT A TIME</p><h1>让日常，<span>从容一点。</span></h1><p>不用一次想完所有事。只专注眼前这一步。</p></section>
+    <nav class="mode-tabs" aria-label="助手模式">
+      <button id="tabRun" class="tab-btn active" type="button" aria-pressed="true"><span aria-hidden="true">▷</span> 运行模式</button>
+      <button id="tabEdit" class="tab-btn" type="button" aria-pressed="false"><span aria-hidden="true">⚙</span> 自定义步骤</button>
+    </nav>
+    <div id="storageNotice" class="notice" role="status"><span id="storageText">正在读取你的设置…</span><button id="retryLoad" type="button" hidden>重试</button></div>
+    <section id="viewRun" aria-label="运行例程">
+      <div id="stepTrack" class="step-track" aria-label="例程进度"></div>
+      <div class="card run-card">
+        <div class="step-meta"><span id="stepProgress">步骤 1 / 3</span><span id="runStatus" class="status-tag">准备开始</span></div>
+        <h2 id="stepTitle">洗漱与穿戴</h2>
+        <div class="timer-wrap"><div id="timerDisplay" class="timer-display" role="timer" aria-label="剩余时间">20:00</div><span id="timerCaption">留一点时间，给自己</span></div>
+        <div class="checklist-heading"><h3>这一小步，需要做什么</h3><span id="checkCount">0 / 3</span></div>
+        <div id="substepsContainer" class="substep-list"></div>
+        <button id="mainBtn" class="btn btn-main" type="button">▷ 开始执行</button>
+        <div class="controls"><button id="addOne" class="btn btn-sub" type="button">+1 分钟</button><button id="addFive" class="btn btn-sub" type="button">+5 分钟</button><button id="nextBtn" class="btn btn-sub" type="button">下一步 →</button></div>
+      </div>
+      <div class="routine-summary"><span>你的出门例程</span><span id="summaryText">3 个步骤 · 40 分钟</span></div>
+      <p class="gentle-note">按自己的节奏来。每完成一小步，都算数。</p>
+    </section>
+    <section id="viewEdit" aria-label="自定义例程" hidden>
+      <div class="edit-intro"><h2>你的日常，你来安排。</h2><p>把大任务拆小，再给每一步一点时间。</p></div>
+      <div id="editList"></div>
+      <button id="addStep" class="btn btn-add" type="button">+ 添加新主步骤</button>
+      <div class="edit-actions"><button id="resetDefaults" class="btn btn-sub" type="button">恢复默认设置</button><button id="saveBtn" class="btn btn-main" type="button">保存设置</button></div>
+      <p id="saveStatus" class="save-status" role="status"></p>
+      <p class="storage-help">设置保存在 Netlify 数据库，通过此浏览器的 Cookie 区分。无需登录；清除 Cookie 或换浏览器后，无法找回原设置。</p>
+    </section>
+    <footer><span class="footer-dot" aria-hidden="true"></span> 少一点催促，多一点秩序。</footer>
+  </main>
+</body>
+</html>
