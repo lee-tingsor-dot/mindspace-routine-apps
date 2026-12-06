@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Aha Board — an AI tutor that explains step by step on a whiteboard, and files every lesson into your subject notebooks.">
+  <title>Aha Board · Learning notebook</title>
+  <link rel="stylesheet" href="/learn/learn.css">
+  <script type="module" src="/learn/learn.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">a!</span><span>AHA BOARD <small>learn · draw · file</small></span></a>
+    <form id="searchForm" class="search" role="search">
+      <label class="sr-only" for="searchInput">Search all notes</label>
+      <input id="searchInput" type="search" placeholder="Search all notes…" maxlength="100">
+    </form>
+    <a class="back-link" href="/">← Routine</a>
+  </header>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <main id="app">
+    <!-- HOME: subject folders -->
+    <section id="viewHome" class="view" hidden>
+      <div class="hero">
+        <p class="eyebrow">ONE STEP AT A TIME</p>
+        <h1>What do you want to <span>understand</span> today?</h1>
+        <p>Open a subject folder first. Ask the tutor inside it, watch the answer drawn step by step, then file the lesson as a note.</p>
+      </div>
+      <div class="section-head"><h2>Your subjects</h2><button id="newSubjectBtn" class="btn btn-primary" type="button">+ New subject</button></div>
+      <div id="subjectGrid" class="subject-grid"></div>
+      <div id="emptyHome" class="empty" hidden>
+        <p class="empty-emoji" aria-hidden="true">🗂️</p>
+        <p><strong>No subjects yet.</strong> Create one for each thing you are learning — for example “Physics”, “Japanese”, “Machine vision”, “Finance”.</p>
+      </div>
+    </section>
+
+    <!-- SUBJECT: categories + notes + ask -->
+    <section id="viewSubject" class="view" hidden>
+      <div class="subject-head">
+        <a class="crumb" href="#/">All subjects</a>
+        <div class="subject-title"><span id="subjectEmoji" class="subject-emoji"></span><div><h1 id="subjectName"></h1><p id="subjectDesc"></p></div></div>
+        <div class="subject-actions">
+          <button id="editSubjectBtn" class="btn btn-ghost" type="button">Edit</button>
+          <button id="exportBtn" class="btn btn-ghost" type="button">Export notes</button>
+        </div>
+      </div>
+
+      <form id="askForm" class="ask card">
+        <label for="askInput" class="ask-label">Ask the tutor</label>
+        <textarea id="askInput" rows="3" maxlength="2000" placeholder="e.g. Why does a convex lens make an upside-down image?" required></textarea>
+        <div class="ask-row">
+          <label class="inline">Level
+            <select id="levelSelect"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+          </label>
+          <span id="askStatus" class="muted" role="status"></span>
+          <button id="askBtn" class="btn btn-primary" type="submit">Explain on the board ✏️</button>
+        </div>
+      </form>
+
+      <div class="notebook">
+        <aside class="folders" aria-label="Categories">
+          <div class="folders-head"><h2>Categories</h2><button id="addCategoryBtn" class="btn btn-small" type="button">+ Add</button></div>
+          <ul id="categoryList" class="category-list"></ul>
+        </aside>
+        <div class="notes-pane">
+          <div class="section-head"><h2 id="notesHeading">All notes</h2><button id="manualNoteBtn" class="btn btn-ghost" type="button">+ Write a note</button></div>
+          <ul id="noteList" class="note-list"></ul>
+          <p id="emptyNotes" class="empty" hidden>No notes here yet. Ask the tutor something above, or write your own note.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH RESULTS -->
+    <section id="viewSearch" class="view" hidden>
+      <a class="crumb" href="#/">All subjects</a>
+      <h1 id="searchHeading">Search</h1>
+      <ul id="searchList" class="note-list"></ul>
+      <p id="emptySearch" class="empty" hidden>Nothing found.</p>
+    </section>
+
+    <!-- LESSON / NOTE -->
+    <section id="viewLesson" class="view" hidden>
+      <div class="lesson-head">
+        <a id="lessonCrumb" class="crumb" href="#/">Back</a>
+        <h1 id="lessonTitle"></h1>
+        <p id="lessonQuestion" class="muted"></p>
+      </div>
+
+      <div id="playerArea" class="player">
+        <div class="board-wrap card">
+          <svg id="board" class="board" role="img" aria-label="Whiteboard"></svg>
+          <div class="caption" aria-live="polite"><span id="stepBadge" class="step-badge"></span><p id="caption"></p></div>
+          <div class="controls">
+            <button id="prevBtn" class="btn btn-sub" type="button" aria-label="Previous step">◀</button>
+            <button id="playBtn" class="btn btn-primary" type="button">▶ Play</button>
+            <button id="nextBtn" class="btn btn-sub" type="button" aria-label="Next step">▶|</button>
+            <button id="replayBtn" class="btn btn-sub" type="button">↻ Replay</button>
+            <button id="voiceBtn" class="btn btn-sub" type="button" aria-pressed="true">🔊 Voice on</button>
+            <label class="inline">Speed <select id="speedSelect"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+          </div>
+        </div>
+        <ol id="stepList" class="step-list" aria-label="Steps"></ol>
+      </div>
+
+      <div class="lesson-grid">
+        <div id="studyNote" class="card study-note">
+          <h2>Study note</h2>
+          <p id="summaryText"></p>
+          <ul id="keyPoints"></ul>
+          <div id="checkBox" class="check" hidden>
+            <p><strong>Check yourself:</strong> <span id="checkQuestion"></span></p>
+            <button id="revealBtn" class="btn btn-small" type="button">Show answer</button>
+            <p id="checkAnswer" class="check-answer" hidden></p>
+          </div>
+        </div>
+
+        <form id="fileForm" class="card file-form">
+          <h2 id="fileHeading">File this lesson</h2>
+          <label>Title <input id="noteTitle" maxlength="160" required></label>
+          <label>Subject <select id="noteSubject"></select></label>
+          <label>Category
+            <select id="noteCategory"></select>
+          </label>
+          <label id="newCategoryWrap" hidden>New category name <input id="newCategory" maxlength="60"></label>
+          <label>Tags <input id="noteTags" placeholder="comma separated" maxlength="300"></label>
+          <label>My notes <textarea id="noteBody" rows="6" maxlength="20000" placeholder="Your own words: what clicked, what's still confusing, examples…"></textarea></label>
+          <div class="form-actions">
+            <button id="deleteNoteBtn" class="btn btn-danger" type="button" hidden>Delete</button>
+            <span id="fileStatus" class="muted" role="status"></span>
+            <button id="saveNoteBtn" class="btn btn-primary" type="submit">Save to notebook</button>
+          </div>
+        </form>
+      </div>
+
+      <form id="followForm" class="ask card">
+        <label for="followInput" class="ask-label">Still confused? Ask a follow-up</label>
+        <textarea id="followInput" rows="2" maxlength="2000" placeholder="e.g. Can you show what happens if the object is closer than the focal point?" required></textarea>
+        <div class="ask-row"><span id="followStatus" class="muted" role="status"></span><button id="followBtn" class="btn btn-primary" type="submit">Explain ✏️</button></div>
+      </form>
+    </section>
+  </main>
+
+  <!-- Subject dialog -->
+  <dialog id="subjectDialog" class="dialog">
+    <form id="subjectForm" method="dialog">
+      <h2 id="subjectDialogTitle">New subject</h2>
+      <div class="row">
+        <label class="emoji-field">Icon <input id="subjectEmojiInput" maxlength="8" value="📘"></label>
+        <label class="grow">Name <input id="subjectNameInput" maxlength="60" required placeholder="e.g. Physics"></label>
+      </div>
+      <label>What is it about? <input id="subjectDescInput" maxlength="300" placeholder="Optional — helps the tutor pitch its answers"></label>
+      <fieldset class="colors"><legend>Colour</legend><div id="colorChoices" class="color-choices"></div></fieldset>
+      <label id="starterWrap">Starter categories <input id="subjectCategoriesInput" maxlength="400" placeholder="comma separated, e.g. Mechanics, Optics, Electricity"></label>
+      <div class="form-actions">
+        <button id="deleteSubjectBtn" class="btn btn-danger" type="button" hidden>Delete subject</button>
+        <button value="cancel" class="btn btn-ghost" type="button" id="cancelSubjectBtn">Cancel</button>
+        <button id="saveSubjectBtn" class="btn btn-primary" type="submit">Create</button>
+      </div>
+      <p id="subjectStatus" class="muted" role="status"></p>
+    </form>
+  </dialog>
+
+  <!-- Small text prompt dialog (categories) -->
+  <dialog id="promptDialog" class="dialog">
+    <form id="promptForm" method="dialog">
+      <h2 id="promptTitle"></h2>
+      <label><span id="promptLabel"></span> <input id="promptInput" maxlength="60" required></label>
+      <div class="form-actions">
+        <button id="promptDelete" class="btn btn-danger" type="button" hidden>Delete</button>
+        <button id="promptCancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button class="btn btn-primary" type="submit">OK</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

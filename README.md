@@ -19,3 +19,24 @@
 安装依赖：`npm install`。使用已安装的 Netlify CLI：`netlify dev --port 8889`。类型检查：`npm run typecheck`。
 
 Netlify 发布目录为 `public`，函数目录为 `netlify/functions`。`db/schema.ts` 定义数据库结构，`netlify/database/migrations` 包含初始迁移，Netlify 在部署时自动应用。修改数据库结构后运行 `npx drizzle-kit generate --name <descriptive_name>` 生成新迁移。不需要前端构建命令。
+
+---
+
+# Aha Board — learning notebook (`/learn/`)
+
+An AI tutor that explains your question **step by step on a whiteboard** (drawing each step while reading it out), and a notebook that **files every lesson** into subject folders and categories.
+
+## How to use
+
+1. **Create a subject first** (e.g. Physics, Japanese, Machine vision). Give it an icon, colour, a short description (helps the tutor pitch its answers) and optional starter categories.
+2. Inside the subject, **ask the tutor**. Pick a level (beginner / intermediate / advanced).
+3. Watch the lesson: the board is drawn step by step with voice narration. Pause, step back/forward, jump to any step, change speed, or turn the voice off. Keyboard: Space = play/pause, ← / → = previous/next step.
+4. **File it**: the tutor suggests a category (reusing an existing one when it fits) and tags. Add your own notes in your own words and save. You can move notes between categories or subjects any time.
+5. Each lesson comes with a study note, key points and a "check yourself" question. Ask a **follow-up** if something is still unclear.
+6. Also: write plain notes without the tutor, search across all notes (titles, tags, your notes and lesson content), and **export a subject as Markdown** grouped by category.
+
+## Setup
+
+The tutor calls Claude (`claude-opus-5-5`) from `netlify/functions/tutor.mts`, with the server-side refusal fallback enabled. On Netlify, AI Gateway provides the API credentials automatically; otherwise set `ANTHROPIC_API_KEY` in the site's environment variables. Without credentials, the notebook still works and the tutor shows a "not configured" message.
+
+Storage uses the same Netlify Database and anonymous browser cookie as the Routine app (tables `learn_subjects`, `learn_categories`, `learn_notes`; migration in `netlify/database/migrations`). Same limits apply: no login, no cross-device sync; clearing cookies loses access.
