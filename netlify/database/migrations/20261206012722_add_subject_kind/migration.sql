@@ -1,0 +1,1 @@
+ALTER TABLE "learn_subjects" ADD COLUMN "kind" text DEFAULT 'general' NOT NULL;

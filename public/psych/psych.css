@@ -1,0 +1,37 @@
+/* Mind Board: calmer palette on top of learn.css */
+:root{--bg:#14121f;--card:#1f1b2e;--card2:#2b2540;--border:#3a3352;--primary:#a78bfa;--accent:#5eead4;--dim:#a59fbf;--subject:#a78bfa}
+.btn-primary{color:#1e1038}
+.btn-primary:hover:not(:disabled){background:#c4b5fd}
+.brand-mark{font:600 22px Georgia,serif}
+.top-links{display:flex;gap:14px}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+.empty .btn{margin-top:8px}
+.tag{color:var(--accent);background:rgba(94,234,212,.1)}
+.step-badge{color:#1e1038}
+.psych-note{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px 28px;margin-bottom:16px}
+.psych-note h2{margin-bottom:8px;font-size:1rem;color:var(--primary)}
+.psych-note p{margin:0}
+.defs{margin:0}
+.defs dt{font-weight:700;margin-top:8px}
+.defs dt:first-child{margin-top:0}
+.defs dd{margin:2px 0 0;color:var(--dim)}
+.reflection{background:rgba(94,234,212,.07);border-radius:12px;padding:12px 14px}
+.reflection h2{color:var(--accent)}
+.reflection .muted{margin-top:6px;font-size:.8rem}
+.support{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+.support h2{font-size:1rem;margin-bottom:6px}
+.support p{margin:6px 0}
+.support-lines{list-style:none;margin:6px 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 18px}
+.support-lines a{color:var(--accent);font-weight:700;text-decoration:none;white-space:nowrap}
+.support-urgent{border:2px solid #f0abfc;background:#2a1a33;margin-bottom:16px}
+.support-urgent h2{font-size:1.15rem}
+.psych-footer{max-width:1180px;margin:0 auto;padding:0 20px 40px}
+.disclaimer{color:var(--dim);font-size:.8rem;text-align:center;margin-top:14px}
+.dialog-wide{width:min(680px,94vw)}
+.field-choices{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow:auto;padding-right:4px}
+.field-choice{display:flex!important;flex-direction:row!important;gap:12px!important;align-items:flex-start;padding:10px 12px;border-radius:12px;border:1px solid var(--border);border-left:4px solid var(--subject);cursor:pointer;color:var(--text)!important}
+.field-choice .grow{display:flex;flex-direction:column}
+.field-choice .muted{font-size:.8rem}
+.field-choice.have{opacity:.55;cursor:default}
+.field-choice input{margin-top:4px;accent-color:var(--primary)}
+.field-emoji{font-size:1.5rem;line-height:1}

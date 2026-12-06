@@ -1,9 +1,9 @@
 import type { Config } from "@netlify/functions";
-import { and, asc, desc, eq, ilike, or, sql, count } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, or, sql, count } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { categories, notes, subjects } from "../../db/schema.js";
 import { identify, readJson, sameOrigin } from "../../lib/identity.js";
-import { LIMITS, SUBJECT_COLORS, cleanName, cleanTags, isHexColor, isUuid, sanitizeLesson } from "../../public/learn/lesson.mjs";
+import { KINDS, LIMITS, SUBJECT_COLORS, cleanName, cleanTags, isHexColor, isUuid, sanitizeLesson } from "../../public/learn/lesson.mjs";
 
 type Db = ReturnType<typeof getDb>;
 const json = (data: unknown, headers: Headers, status = 200) => Response.json(data, { status, headers });
@@ -29,7 +29,7 @@ export default async (request: Request) => {
 
   try {
     const db = getDb();
-    if (resource === "subjects") return await handleSubjects(db, browserId, method, id, body, headers);
+    if (resource === "subjects") return await handleSubjects(db, browserId, method, id, body, headers, url);
     if (resource === "categories") return await handleCategories(db, browserId, method, id, body, headers);
     if (resource === "notes") return await handleNotes(db, browserId, method, id, body, headers, url);
     return json({ error: "Not found." }, headers, 404);
@@ -66,15 +66,18 @@ async function ensureCategory(db: Db, browserId: string, subjectId: string, rawN
   return created.id;
 }
 
-async function handleSubjects(db: Db, browserId: string, method: string, id: string | undefined, body: any, headers: Headers) {
+const kindOf = (value: unknown) => (KINDS.includes(value as string) ? (value as string) : "general");
+
+async function handleSubjects(db: Db, browserId: string, method: string, id: string | undefined, body: any, headers: Headers, url: URL) {
   if (method === "GET" && !id) {
-    const subjectRows = await db.select().from(subjects).where(eq(subjects.browserId, browserId)).orderBy(asc(subjects.createdAt));
+    const kind = kindOf(url.searchParams.get("kind"));
+    const subjectRows = await db.select().from(subjects).where(and(eq(subjects.browserId, browserId), eq(subjects.kind, kind))).orderBy(asc(subjects.createdAt));
     const categoryRows = await db.select().from(categories).where(eq(categories.browserId, browserId)).orderBy(asc(categories.name));
     const counts = await db.select({ subjectId: notes.subjectId, categoryId: notes.categoryId, n: count() })
       .from(notes).where(eq(notes.browserId, browserId)).groupBy(notes.subjectId, notes.categoryId);
     return json({
       subjects: subjectRows.map(s => ({
-        id: s.id, name: s.name, emoji: s.emoji, color: s.color, description: s.description,
+        id: s.id, kind: s.kind, name: s.name, emoji: s.emoji, color: s.color, description: s.description,
         noteCount: counts.filter(c => c.subjectId === s.id).reduce((sum, c) => sum + Number(c.n), 0),
         uncategorized: Number(counts.find(c => c.subjectId === s.id && c.categoryId === null)?.n ?? 0),
         categories: categoryRows.filter(c => c.subjectId === s.id).map(c => ({
@@ -95,7 +98,7 @@ async function handleSubjects(db: Db, browserId: string, method: string, id: str
     if (!values.name) return json({ error: "Give the subject a name." }, headers, 400);
     const [{ n }] = await db.select({ n: count() }).from(subjects).where(eq(subjects.browserId, browserId));
     if (Number(n) >= LIMITS.subjects) return json({ error: `You can have up to ${LIMITS.subjects} subjects.` }, headers, 400);
-    const [created] = await db.insert(subjects).values({ browserId, ...values }).returning();
+    const [created] = await db.insert(subjects).values({ browserId, kind: kindOf(body.kind), ...values }).returning();
     const starter = Array.isArray(body.categories) ? body.categories.slice(0, 12) : [];
     for (const name of starter) await ensureCategory(db, browserId, created.id, name);
     return json({ subject: created }, headers, 201);
@@ -153,6 +156,10 @@ async function handleNotes(db: Db, browserId: string, method: string, id: string
     const categoryId = url.searchParams.get("categoryId");
     const q = url.searchParams.get("q")?.trim().slice(0, 100);
     if (subjectId && isUuid(subjectId)) filters.push(eq(notes.subjectId, subjectId));
+    else if (url.searchParams.has("kind")) {
+      const kind = kindOf(url.searchParams.get("kind"));
+      filters.push(inArray(notes.subjectId, db.select({ id: subjects.id }).from(subjects).where(and(eq(subjects.browserId, browserId), eq(subjects.kind, kind)))));
+    }
     if (categoryId === "none") filters.push(sql`${notes.categoryId} is null`);
     else if (categoryId && isUuid(categoryId)) filters.push(eq(notes.categoryId, categoryId));
     if (q) {

@@ -1,5 +1,10 @@
 import { Whiteboard } from "./board.mjs";
 import { SUBJECT_COLORS, LIMITS, noteToMarkdown } from "./lesson.mjs";
+import { PSYCH_FIELDS, SUPPORT_LINES } from "./psych-fields.mjs";
+
+// The same app runs Aha Board (general) and Mind Board (psychology): <body data-mode="psych">.
+const MODE = document.body.dataset.mode === "psych" ? "psych" : "general";
+const APP_NAME = MODE === "psych" ? "Mind Board" : "Aha Board";
 
 const $ = id => document.getElementById(id);
 const make = (tag, props = {}, ...children) => {
@@ -38,7 +43,7 @@ async function api(path, { method = "GET", body } = {}) {
 }
 
 async function loadSubjects() {
-  const data = await api("/api/learn/subjects");
+  const data = await api(`/api/learn/subjects?kind=${MODE}`);
   state.subjects = data.subjects;
 }
 
@@ -143,7 +148,7 @@ async function renderSubject(subjectId, categoryFilter) {
   $("subjectEmoji").textContent = subject.emoji;
   $("subjectName").textContent = subject.name;
   $("subjectDesc").textContent = subject.description;
-  document.title = `${subject.name} · Aha Board`;
+  document.title = `${subject.name} · ${APP_NAME}`;
 
   const folder = (label, filter, countValue, category) => {
     const href = `#/s/${subjectId}${filter === "all" ? "" : `?c=${filter}`}`;
@@ -190,7 +195,7 @@ async function renderSearch(q) {
   $("searchInput").value = q;
   $("searchHeading").textContent = q ? `Search: “${q}”` : "Search";
   if (!q) { $("searchList").replaceChildren(); $("emptySearch").hidden = true; return; }
-  const { notes } = await api(`/api/learn/notes?${new URLSearchParams({ q })}`);
+  const { notes } = await api(`/api/learn/notes?${new URLSearchParams({ q, kind: MODE })}`);
   renderNoteList($("searchList"), notes, true);
   $("emptySearch").hidden = notes.length > 0;
 }
@@ -230,6 +235,7 @@ async function saveSubject(event) {
     emoji: $("subjectEmojiInput").value,
     description: $("subjectDescInput").value,
     color: chosenColor,
+    kind: MODE,
     categories: $("subjectCategoriesInput").value.split(/[,，\n]/).map(s => s.trim()).filter(Boolean),
   };
   $("saveSubjectBtn").disabled = true;
@@ -482,7 +488,7 @@ function renderLesson(current) {
   $("lessonCrumb").textContent = `← ${subject ? `${subject.emoji} ${subject.name}` : "Back"}`;
   $("lessonTitle").textContent = note?.title ?? lesson?.title ?? "New note";
   $("lessonQuestion").textContent = current.question ? `“${current.question}”` : "";
-  document.title = `${$("lessonTitle").textContent} · Aha Board`;
+  document.title = `${$("lessonTitle").textContent} · ${APP_NAME}`;
 
   const hasLesson = Boolean(lesson);
   $("playerArea").hidden = !hasLesson;
@@ -497,7 +503,8 @@ function renderLesson(current) {
     $("checkAnswer").textContent = lesson.check_answer;
     $("checkAnswer").hidden = true;
     $("revealBtn").textContent = "Show answer";
-  }
+    renderPsychExtras(lesson);
+  } else renderPsychExtras(null);
 
   $("fileHeading").textContent = note ? "Notebook entry" : manual ? "New note" : "File this lesson";
   $("saveNoteBtn").textContent = note ? "Save changes" : "Save to notebook";
@@ -514,6 +521,70 @@ function renderLesson(current) {
 
   // Start teaching straight away for a fresh lesson.
   if (hasLesson && !note) setTimeout(() => { if (state.current === current) player.play(); }, 300);
+}
+
+// Psychology-only sections (present in /psych/ only).
+function renderPsychExtras(lesson) {
+  if (!$("psychNote")) return;
+  const terms = lesson?.key_terms ?? [];
+  const studies = lesson?.studies ?? [];
+  const any = terms.length || studies.length || lesson?.real_world || lesson?.critique || lesson?.reflection;
+  $("psychNote").hidden = !any;
+  const definitionList = (items, a, b) => items.flatMap(item => [make("dt", {}, item[a]), make("dd", {}, item[b])]);
+  $("keyTermsWrap").hidden = !terms.length;
+  $("keyTerms").replaceChildren(...definitionList(terms, "term", "definition"));
+  $("studiesWrap").hidden = !studies.length;
+  $("studies").replaceChildren(...definitionList(studies, "name", "finding"));
+  for (const [key, id] of [["real_world", "realWorld"], ["critique", "critique"], ["reflection", "reflection"]]) {
+    $(id).textContent = lesson?.[key] ?? "";
+    $(`${id}Wrap`).hidden = !lesson?.[key];
+  }
+  $("lessonSupport").hidden = !lesson?.support_needed;
+}
+
+function renderSupportLines() {
+  for (const list of document.querySelectorAll("[data-support-lines]")) {
+    list.replaceChildren(...SUPPORT_LINES.map(line => make("li", {}, make("span", {}, line.name), " ", make("a", { href: `tel:${line.contact.replace(/[^\d+]/g, "")}` }, line.contact))));
+  }
+}
+
+// ---------- Psychology folder setup ----------
+function openFieldsDialog() {
+  const existing = new Set(state.subjects.map(s => s.name.toLowerCase()));
+  $("fieldChoices").replaceChildren(...PSYCH_FIELDS.map((field, i) => {
+    const have = existing.has(field.name.toLowerCase());
+    const item = make("label", { class: `field-choice${have ? " have" : ""}` },
+      make("input", { type: "checkbox", value: String(i), checked: !have && field.recommended, disabled: have }),
+      make("span", { class: "field-emoji", "aria-hidden": "true" }, field.emoji),
+      make("span", { class: "grow" }, make("strong", {}, field.name + (have ? " (already added)" : "")), make("span", { class: "muted" }, field.categories.join(" · "))),
+    );
+    item.style.setProperty("--subject", field.color);
+    return item;
+  }));
+  $("fieldsStatus").textContent = "";
+  $("fieldsDialog").showModal();
+}
+
+async function createFields(event) {
+  event.preventDefault();
+  const picked = [...$("fieldChoices").querySelectorAll("input:checked")].map(input => PSYCH_FIELDS[Number(input.value)]);
+  if (!picked.length) { $("fieldsStatus").textContent = "Tick at least one field."; return; }
+  $("createFieldsBtn").disabled = true;
+  try {
+    for (const [i, field] of picked.entries()) {
+      $("fieldsStatus").textContent = `Creating ${i + 1} / ${picked.length}: ${field.name}…`;
+      await api("/api/learn/subjects", { method: "POST", body: { kind: MODE, name: field.name, emoji: field.emoji, color: field.color, description: field.description, categories: field.categories } });
+    }
+    await loadSubjects();
+    $("fieldsDialog").close();
+    location.hash = "#/";
+    route();
+  } catch (error) {
+    $("fieldsStatus").textContent = error.message;
+    await loadSubjects().catch(() => {});
+  } finally {
+    $("createFieldsBtn").disabled = false;
+  }
 }
 
 async function renderNote(noteId) {
@@ -607,6 +678,12 @@ async function startLesson({ subjectId, question, level, followUp }, statusEl, b
 // ---------- Events ----------
 function bind() {
   window.addEventListener("hashchange", route);
+  if ($("fieldsDialog")) {
+    for (const button of document.querySelectorAll("[data-open-fields]")) button.addEventListener("click", openFieldsDialog);
+    $("fieldsForm").addEventListener("submit", createFields);
+    $("cancelFieldsBtn").addEventListener("click", () => $("fieldsDialog").close());
+  }
+  renderSupportLines();
   $("newSubjectBtn").addEventListener("click", () => openSubjectDialog());
   $("editSubjectBtn").addEventListener("click", () => openSubjectDialog(subjectById(state.subjectId)));
   $("subjectForm").addEventListener("submit", saveSubject);

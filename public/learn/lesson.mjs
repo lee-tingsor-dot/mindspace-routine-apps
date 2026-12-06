@@ -6,6 +6,7 @@ export const BOARD_HEIGHT = 620;
 export const COLORS = ["ink", "blue", "red", "green", "orange", "purple"];
 export const SIZES = ["sm", "md", "lg", "xl"];
 export const LEVELS = ["beginner", "intermediate", "advanced"];
+export const KINDS = ["general", "psych"];
 export const SUBJECT_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#ef4444", "#a855f7", "#ec4899", "#14b8a6", "#64748b"];
 
 export const LIMITS = {
@@ -72,6 +73,22 @@ export const lessonSchema = {
   },
   required: ["title", "summary", "key_points", "category", "tags", "check_question", "check_answer", "steps"],
   additionalProperties: false,
+};
+
+// Psychology mode: the same lesson plus fields that suit the discipline.
+const pair = (a, b) => ({ type: "object", properties: { [a]: { type: "string" }, [b]: { type: "string" } }, required: [a, b], additionalProperties: false });
+export const psychLessonSchema = {
+  ...lessonSchema,
+  properties: {
+    ...lessonSchema.properties,
+    key_terms: { type: "array", items: pair("term", "definition") },
+    studies: { type: "array", items: pair("name", "finding") },
+    real_world: { type: "string" },
+    critique: { type: "string" },
+    reflection: { type: "string" },
+    support_needed: { type: "boolean" },
+  },
+  required: [...lessonSchema.required, "key_terms", "studies", "real_world", "critique", "reflection", "support_needed"],
 };
 
 const str = (value, max) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -141,7 +158,19 @@ export function sanitizeLesson(raw) {
     check_question: str(raw.check_question, 600),
     check_answer: str(raw.check_answer, 1200),
     steps,
+    ...sanitizePsych(raw),
   };
+}
+
+function sanitizePsych(raw) {
+  const pairs = (list, a, b, max) => (Array.isArray(list) ? list : [])
+    .map(item => ({ [a]: str(item?.[a], 160), [b]: str(item?.[b], 600) })).filter(item => item[a] && item[b]).slice(0, max);
+  const out = {};
+  if (Array.isArray(raw.key_terms)) out.key_terms = pairs(raw.key_terms, "term", "definition", 10);
+  if (Array.isArray(raw.studies)) out.studies = pairs(raw.studies, "name", "finding", 6);
+  for (const key of ["real_world", "critique", "reflection"]) if (typeof raw[key] === "string") out[key] = str(raw[key], 1500);
+  if (raw.support_needed === true) out.support_needed = true;
+  return out;
 }
 
 export function cleanName(value, max = LIMITS.name) {
@@ -166,6 +195,11 @@ export function noteToMarkdown(note) {
     if (lesson.summary) lines.push(lesson.summary, "");
     if (lesson.key_points?.length) lines.push(...lesson.key_points.map(p => `- ${p}`), "");
     lesson.steps.forEach((step, i) => lines.push(`**${i + 1}. ${step.title}** — ${step.say}`, ""));
+    if (lesson.key_terms?.length) lines.push("**Key terms**", "", ...lesson.key_terms.map(k => `- **${k.term}** — ${k.definition}`), "");
+    if (lesson.studies?.length) lines.push("**Key studies**", "", ...lesson.studies.map(k => `- **${k.name}** — ${k.finding}`), "");
+    if (lesson.real_world) lines.push(`**In real life:** ${lesson.real_world}`, "");
+    if (lesson.critique) lines.push(`**Evidence & critique:** ${lesson.critique}`, "");
+    if (lesson.reflection) lines.push(`**Reflect:** ${lesson.reflection}`, "");
     if (lesson.check_question) lines.push(`**Check yourself:** ${lesson.check_question}`, "", `*Answer:* ${lesson.check_answer}`, "");
   }
   if (note.body) lines.push("### My notes", "", note.body, "");

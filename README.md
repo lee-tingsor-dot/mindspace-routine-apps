@@ -40,3 +40,15 @@ An AI tutor that explains your question **step by step on a whiteboard** (drawin
 The tutor calls Claude (`claude-opus-5-5`) from `netlify/functions/tutor.mts`, with the server-side refusal fallback enabled. On Netlify, AI Gateway provides the API credentials automatically; otherwise set `ANTHROPIC_API_KEY` in the site's environment variables. Without credentials, the notebook still works and the tutor shows a "not configured" message.
 
 Storage uses the same Netlify Database and anonymous browser cookie as the Routine app (tables `learn_subjects`, `learn_categories`, `learn_notes`; migration in `netlify/database/migrations`). Same limits apply: no login, no cross-device sync; clearing cookies loses access.
+
+---
+
+# Mind Board — psychology & mental health (`/psych/`)
+
+A psychology edition of Aha Board, with its own folders (kept separate from Aha Board subjects) and a tutor tuned for psychology.
+
+- **Ready-made fields**: one click creates folders with categories — Mental Health & Clinical, Therapy & Counselling, Coping & Wellbeing, Neurodiversity (ADHD / autism / AuDHD), Cognitive, Developmental, Social, Biological, Personality, Research Methods. You can also make your own folders.
+- **Psychology-style lessons**: models drawn as diagrams (CBT cycle, maintenance loops, curves, brain sketches, study designs), plus key terms, key studies & theorists, real-life application, evidence & critique, and a gentle reflection question. Levels: curious learner / psychology student / professional.
+- **Care for mental-health topics**: the tutor teaches and never diagnoses, uses non-stigmatising language, avoids medication advice and never invents studies. If a question suggests someone may be in crisis, a support panel with helplines is shown at the top of the lesson. Helplines (Malaysia, edit in `public/learn/psych-fields.mjs`) are always in the page footer.
+
+The same code powers both pages (`<body data-mode="psych">`); subjects carry a `kind` column (`general` / `psych`).

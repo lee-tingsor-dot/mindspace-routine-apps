@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="description" content="Mind Board — a psychology tutor that explains every topic step by step on a whiteboard, with a notebook for each field of psychology and mental health.">
+  <title>Mind Board · Psychology notebook</title>
+  <link rel="stylesheet" href="/learn/learn.css">
+  <link rel="stylesheet" href="/psych/psych.css">
+  <script type="module" src="/learn/learn.js"></script>
+</head>
+<body data-mode="psych">
+  <header class="topbar">
+    <a class="brand" href="#/"><span class="brand-mark" aria-hidden="true">ψ</span><span>MIND BOARD <small>psychology · mental health</small></span></a>
+    <form id="searchForm" class="search" role="search">
+      <label class="sr-only" for="searchInput">Search all notes</label>
+      <input id="searchInput" type="search" placeholder="Search all notes…" maxlength="100">
+    </form>
+    <nav class="top-links"><a class="back-link" href="/learn/">Aha Board</a><a class="back-link" href="/">Routine</a></nav>
+  </header>
+
+  <div id="notice" class="notice" role="status" hidden></div>
+
+  <main id="app">
+    <!-- HOME: subject folders -->
+    <section id="viewHome" class="view" hidden>
+      <div class="hero">
+        <p class="eyebrow">UNDERSTAND THE MIND, GENTLY</p>
+        <h1>Learn psychology, <span>one step at a time.</span></h1>
+        <p>Each field of psychology has its own folder. Ask a question inside it and the tutor draws the models, the theory and the evidence step by step. Then file the lesson in your notebook.</p>
+      </div>
+      <div class="section-head"><h2>Your fields of psychology</h2><div class="head-actions"><button class="btn btn-ghost" type="button" data-open-fields>Add ready-made fields</button><button id="newSubjectBtn" class="btn btn-primary" type="button">+ Own folder</button></div></div>
+      <div id="subjectGrid" class="subject-grid"></div>
+      <div id="emptyHome" class="empty" hidden>
+        <p class="empty-emoji" aria-hidden="true">🧠</p>
+        <p><strong>Let's set up your psychology notebook.</strong> Start with ready-made folders for Mental Health, Therapy, Coping &amp; Wellbeing, Neurodiversity, Cognitive, Developmental, Social, Biological, Personality and Research Methods. Each comes with categories already inside.</p>
+        <button class="btn btn-primary" type="button" data-open-fields>Set up psychology folders</button>
+      </div>
+    </section>
+
+    <!-- SUBJECT: categories + notes + ask -->
+    <section id="viewSubject" class="view" hidden>
+      <div class="subject-head">
+        <a class="crumb" href="#/">All subjects</a>
+        <div class="subject-title"><span id="subjectEmoji" class="subject-emoji"></span><div><h1 id="subjectName"></h1><p id="subjectDesc"></p></div></div>
+        <div class="subject-actions">
+          <button id="editSubjectBtn" class="btn btn-ghost" type="button">Edit</button>
+          <button id="exportBtn" class="btn btn-ghost" type="button">Export notes</button>
+        </div>
+      </div>
+
+      <form id="askForm" class="ask card">
+        <label for="askInput" class="ask-label">Ask the tutor</label>
+        <textarea id="askInput" rows="3" maxlength="2000" placeholder="e.g. Why does avoidance keep anxiety going?  ·  How does CBT work?  ·  What is executive dysfunction in ADHD?" required></textarea>
+        <div class="ask-row">
+          <label class="inline">Level
+            <select id="levelSelect"><option value="beginner">Curious learner</option><option value="intermediate">Psychology student</option><option value="advanced">Professional</option></select>
+          </label>
+          <span id="askStatus" class="muted" role="status"></span>
+          <button id="askBtn" class="btn btn-primary" type="submit">Explain on the board ✏️</button>
+        </div>
+      </form>
+
+      <div class="notebook">
+        <aside class="folders" aria-label="Categories">
+          <div class="folders-head"><h2>Categories</h2><button id="addCategoryBtn" class="btn btn-small" type="button">+ Add</button></div>
+          <ul id="categoryList" class="category-list"></ul>
+        </aside>
+        <div class="notes-pane">
+          <div class="section-head"><h2 id="notesHeading">All notes</h2><button id="manualNoteBtn" class="btn btn-ghost" type="button">+ Write a note</button></div>
+          <ul id="noteList" class="note-list"></ul>
+          <p id="emptyNotes" class="empty" hidden>No notes here yet. Ask the tutor something above, or write your own note.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEARCH RESULTS -->
+    <section id="viewSearch" class="view" hidden>
+      <a class="crumb" href="#/">All subjects</a>
+      <h1 id="searchHeading">Search</h1>
+      <ul id="searchList" class="note-list"></ul>
+      <p id="emptySearch" class="empty" hidden>Nothing found.</p>
+    </section>
+
+    <!-- LESSON / NOTE -->
+    <section id="viewLesson" class="view" hidden>
+      <div class="lesson-head">
+        <a id="lessonCrumb" class="crumb" href="#/">Back</a>
+        <h1 id="lessonTitle"></h1>
+        <p id="lessonQuestion" class="muted"></p>
+      </div>
+
+      <aside id="lessonSupport" class="support support-urgent" role="note" hidden>
+        <h2>You deserve support right now 💜</h2>
+        <p>If you, or someone you know, might be in danger or thinking about suicide or self-harm, please reach out now. You don't have to go through it alone.</p>
+        <ul class="support-lines" data-support-lines></ul>
+        <p class="muted">Outside Malaysia? Call your local emergency number, or find a helpline at findahelpline.com.</p>
+      </aside>
+
+      <div id="playerArea" class="player">
+        <div class="board-wrap card">
+          <svg id="board" class="board" role="img" aria-label="Whiteboard"></svg>
+          <div class="caption" aria-live="polite"><span id="stepBadge" class="step-badge"></span><p id="caption"></p></div>
+          <div class="controls">
+            <button id="prevBtn" class="btn btn-sub" type="button" aria-label="Previous step">◀</button>
+            <button id="playBtn" class="btn btn-primary" type="button">▶ Play</button>
+            <button id="nextBtn" class="btn btn-sub" type="button" aria-label="Next step">▶|</button>
+            <button id="replayBtn" class="btn btn-sub" type="button">↻ Replay</button>
+            <button id="voiceBtn" class="btn btn-sub" type="button" aria-pressed="true">🔊 Voice on</button>
+            <label class="inline">Speed <select id="speedSelect"><option value="0.75">0.75×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+          </div>
+        </div>
+        <ol id="stepList" class="step-list" aria-label="Steps"></ol>
+      </div>
+
+      <div class="lesson-grid">
+        <div id="studyNote" class="card study-note">
+          <h2>Study note</h2>
+          <p id="summaryText"></p>
+          <ul id="keyPoints"></ul>
+          <div id="checkBox" class="check" hidden>
+            <p><strong>Check yourself:</strong> <span id="checkQuestion"></span></p>
+            <button id="revealBtn" class="btn btn-small" type="button">Show answer</button>
+            <p id="checkAnswer" class="check-answer" hidden></p>
+          </div>
+        </div>
+
+        <form id="fileForm" class="card file-form">
+          <h2 id="fileHeading">File this lesson</h2>
+          <label>Title <input id="noteTitle" maxlength="160" required></label>
+          <label>Subject <select id="noteSubject"></select></label>
+          <label>Category
+            <select id="noteCategory"></select>
+          </label>
+          <label id="newCategoryWrap" hidden>New category name <input id="newCategory" maxlength="60"></label>
+          <label>Tags <input id="noteTags" placeholder="comma separated" maxlength="300"></label>
+          <label>My notes <textarea id="noteBody" rows="6" maxlength="20000" placeholder="Your own words: what clicked, what's still confusing, examples…"></textarea></label>
+          <div class="form-actions">
+            <button id="deleteNoteBtn" class="btn btn-danger" type="button" hidden>Delete</button>
+            <span id="fileStatus" class="muted" role="status"></span>
+            <button id="saveNoteBtn" class="btn btn-primary" type="submit">Save to notebook</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="psychNote" class="card psych-note" hidden>
+        <div id="keyTermsWrap"><h2>Key terms</h2><dl id="keyTerms" class="defs"></dl></div>
+        <div id="studiesWrap"><h2>Key studies &amp; theorists</h2><dl id="studies" class="defs"></dl></div>
+        <div id="realWorldWrap"><h2>In real life</h2><p id="realWorld"></p></div>
+        <div id="critiqueWrap"><h2>Evidence &amp; critique</h2><p id="critique"></p></div>
+        <div id="reflectionWrap" class="reflection"><h2>Reflect 🌿</h2><p id="reflection"></p><p class="muted">Just for you. Write in “My notes” only if you want to.</p></div>
+      </div>
+
+      <form id="followForm" class="ask card">
+        <label for="followInput" class="ask-label">Still confused? Ask a follow-up</label>
+        <textarea id="followInput" rows="2" maxlength="2000" placeholder="e.g. How is this different from generalised anxiety?  ·  Can you show it as a diagram?" required></textarea>
+        <div class="ask-row"><span id="followStatus" class="muted" role="status"></span><button id="followBtn" class="btn btn-primary" type="submit">Explain ✏️</button></div>
+      </form>
+    </section>
+  </main>
+
+  <footer class="psych-footer">
+    <div class="support">
+      <h2>Need to talk to someone now?</h2>
+      <ul class="support-lines" data-support-lines></ul>
+      <p class="muted">Outside Malaysia? Call your local emergency number, or find a helpline at findahelpline.com.</p>
+    </div>
+    <p class="disclaimer">Mind Board is for learning. It does not diagnose, treat or replace a qualified mental health professional. AI explanations can contain mistakes, so check important facts with trusted sources.</p>
+  </footer>
+
+  <!-- Ready-made psychology folders -->
+  <dialog id="fieldsDialog" class="dialog dialog-wide">
+    <form id="fieldsForm" method="dialog">
+      <h2>Choose fields of psychology</h2>
+      <p class="muted">Each becomes a folder with categories inside. You can rename, delete or add categories later.</p>
+      <div id="fieldChoices" class="field-choices"></div>
+      <div class="form-actions">
+        <span id="fieldsStatus" class="muted" role="status"></span>
+        <button id="cancelFieldsBtn" class="btn btn-ghost" type="button">Cancel</button>
+        <button id="createFieldsBtn" class="btn btn-primary" type="submit">Create folders</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Subject dialog -->
+  <dialog id="subjectDialog" class="dialog">
+    <form id="subjectForm" method="dialog">
+      <h2 id="subjectDialogTitle">New subject</h2>
+      <div class="row">
+        <label class="emoji-field">Icon <input id="subjectEmojiInput" maxlength="8" value="📘"></label>
+        <label class="grow">Name <input id="subjectNameInput" maxlength="60" required placeholder="e.g. Forensic psychology"></label>
+      </div>
+      <label>What is it about? <input id="subjectDescInput" maxlength="300" placeholder="Optional — helps the tutor pitch its answers"></label>
+      <fieldset class="colors"><legend>Colour</legend><div id="colorChoices" class="color-choices"></div></fieldset>
+      <label id="starterWrap">Starter categories <input id="subjectCategoriesInput" maxlength="400" placeholder="comma separated, e.g. Offender profiling, Eyewitness memory"></label>
+      <div class="form-actions">
+        <button id="deleteSubjectBtn" class="btn btn-danger" type="button" hidden>Delete subject</button>
+        <button value="cancel" class="btn btn-ghost" type="button" id="cancelSubjectBtn">Cancel</button>
+        <button id="saveSubjectBtn" class="btn btn-primary" type="submit">Create</button>
+      </div>
+      <p id="subjectStatus" class="muted" role="status"></p>
+    </form>
+  </dialog>
+
+  <!-- Small text prompt dialog (categories) -->
+  <dialog id="promptDialog" class="dialog">
+    <form id="promptForm" method="dialog">
+      <h2 id="promptTitle"></h2>
+      <label><span id="promptLabel"></span> <input id="promptInput" maxlength="60" required></label>
+      <div class="form-actions">
+        <button id="promptDelete" class="btn btn-danger" type="button" hidden>Delete</button>
+        <button id="promptCancel" class="btn btn-ghost" type="button">Cancel</button>
+        <button class="btn btn-primary" type="submit">OK</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

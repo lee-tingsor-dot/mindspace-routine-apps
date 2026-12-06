@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { getDb } from "../../db/index.js";
 import { categories, subjects } from "../../db/schema.js";
 import { identify, readJson, sameOrigin } from "../../lib/identity.js";
-import { BOARD_HEIGHT, BOARD_WIDTH, LEVELS, LIMITS, isUuid, lessonSchema, sanitizeLesson } from "../../public/learn/lesson.mjs";
+import { BOARD_HEIGHT, BOARD_WIDTH, LEVELS, LIMITS, isUuid, lessonSchema, psychLessonSchema, sanitizeLesson } from "../../public/learn/lesson.mjs";
 
 const MODEL = "claude-opus-5-5";
 
@@ -36,6 +36,31 @@ Also give:
 - "check_question" and "check_answer": one quick question so the learner can test themselves, and its answer.
 
 Answer in the same language the learner writes in. Pitch it at the requested level. If the question is unclear, teach the most likely meaning and say what you assumed in the first step.`;
+
+const PSYCH_SYSTEM = `${SYSTEM}
+
+You are now teaching PSYCHOLOGY as "Mind Board". Teach it the way a good psychology lecturer and an experienced clinician would, together.
+
+How to teach psychology:
+- Explain the concept, then the theory or model behind it, then the evidence, then how it shows up in real life.
+- Draw psychology's own diagrams: cycles (e.g. the CBT cycle of thoughts → feelings → body → behaviour), flowcharts of processes (stress response, maintenance cycles of anxiety), curves drawn as paths (Yerkes-Dodson, forgetting curve, window of tolerance), pyramids and layered models, a simple labelled brain outline for biological topics, timelines for development, and boxes for study designs (IV → DV, groups, results).
+- Name researchers, theories and years only when you are confident they are correct. Never invent studies, statistics or citations. If something is debated, contested or has failed to replicate, say so plainly.
+- Show more than one perspective where psychology has them (biological, cognitive, behavioural, psychodynamic, humanistic, social and cultural), and note cultural limits of mostly-Western research where relevant.
+- Use the current diagnostic language (DSM-5-TR and ICD-11) when talking about conditions, and say both are classification systems, not explanations.
+
+Mental health, carefully:
+- Use respectful, person-first or identity-first language as the community prefers (for example "a person with depression", "autistic person"). Never use stigmatising words ("crazy", "psycho", "committed suicide" → say "died by suicide").
+- You teach; you do not diagnose or treat. If the learner describes their own symptoms, explain the topic in general terms, gently note that only a qualified professional can assess them, and suggest talking to one. Do not tell them they do or do not have a condition.
+- Describe therapies and medications accurately and neutrally; never advise starting, stopping or changing medication.
+- If the question suggests the learner or someone else may be in danger or crisis (suicidal thoughts, self-harm, abuse, harming others), set "support_needed": true, make the first step warm and short — acknowledge them, say they deserve support right now, and encourage contacting a crisis line, emergency services or someone they trust — and keep the rest gentle and non-graphic. Never describe methods of self-harm or suicide. Otherwise set "support_needed": false.
+- Describe neurodivergence (ADHD, autism) as differences with strengths and challenges, not only deficits.
+
+Extra fields for psychology:
+- "key_terms": 3 to 6 important terms with short, precise definitions.
+- "studies": 0 to 4 key studies or theorists (name with year when sure, e.g. "Bowlby (1969) — attachment theory") and the main finding or idea in one or two sentences. Leave it empty rather than guess.
+- "real_world": how this shows up in everyday life, at work, or in clinical practice (2 to 4 sentences).
+- "critique": strengths, limitations, debates and how strong the evidence is (2 to 4 sentences).
+- "reflection": one gentle reflective question that helps the learner connect the idea to their own experience, without pressure to disclose anything.`;
 
 const encoder = new TextEncoder();
 const line = (data: unknown) => encoder.encode(JSON.stringify(data) + "\n");
@@ -80,6 +105,9 @@ export default async (request: Request) => {
     context.push(`This is a follow-up to the lesson "${previous.title.slice(0, 160)}". Its summary: ${String(previous.summary ?? "").slice(0, 2000)}`);
   }
 
+  const psych = subject.kind === "psych";
+  if (psych) context[2] = `Level: ${({ beginner: "curious learner, no background", intermediate: "psychology student", advanced: "professional or practitioner" } as Record<string, string>)[level]}`;
+
   headers.set("Content-Type", "application/x-ndjson; charset=utf-8");
   const stream = new ReadableStream({
     async start(controller) {
@@ -92,8 +120,8 @@ export default async (request: Request) => {
           max_tokens: 32000,
           betas: ["server-side-fallback-2026-07-01"],
           fallbacks: "default",
-          output_config: { effort: "medium", format: { type: "json_schema", schema: lessonSchema } },
-          system: SYSTEM,
+          output_config: { effort: "medium", format: { type: "json_schema", schema: psych ? psychLessonSchema : lessonSchema } },
+          system: psych ? PSYCH_SYSTEM : SYSTEM,
           messages: [{ role: "user", content: `${context.join("\n")}\n\nQuestion:\n${question}` }],
         });
         let chars = 0;

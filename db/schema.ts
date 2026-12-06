@@ -13,6 +13,8 @@ export const routines = pgTable("routines", {
 export const subjects = pgTable("learn_subjects", {
   id: uuid("id").primaryKey().defaultRandom(),
   browserId: text("browser_id").notNull(),
+  // "general" (Aha Board) or "psych" (Mind Board)
+  kind: text("kind").notNull().default("general"),
   name: text("name").notNull(),
   emoji: text("emoji").notNull().default("📘"),
   color: text("color").notNull().default("#38bdf8"),
