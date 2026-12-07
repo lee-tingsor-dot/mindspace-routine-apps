@@ -3,3 +3,4 @@
 @media(max-width:380px){.container{padding:23px 15px 15px}.card{padding:19px}.intro h1{font-size:26px}.timer-display{font-size:62px}.controls{gap:6px}.btn-sub{font-size:11px}.wordmark{letter-spacing:1px}}@media(min-width:760px){.container{padding-top:48px}.intro{margin-top:42px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 .learn-link{margin-left:auto;text-decoration:none}.learn-link:hover{color:var(--primary);border-color:var(--primary)}
 .learn-link2{margin-left:6px;text-decoration:none}.learn-link2:hover{color:var(--primary);border-color:var(--primary)}
+.icon-button{white-space:nowrap}
